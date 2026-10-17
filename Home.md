@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="images/logo-dark.png">
-    <img src="images/logo-light.png" width="112" height="112" alt="OpenHane logo">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/wiki/karllee830/OpenHane/images/logo-dark.png">
+    <img src="https://raw.githubusercontent.com/wiki/karllee830/OpenHane/images/logo-light.png" width="112" height="112" alt="OpenHane logo">
   </picture>
 </p>
 
