@@ -108,7 +108,7 @@ The lines are, in order: the address clients connect to, the TLS mode (self-sign
 |---|---|
 | Desktop and mobile apps | `203.0.113.10` or `meet.example.com` (the default port 9800 can be omitted); if the port is not 9800, use `host:port` |
 | Browser | Open `https://203.0.113.10:9800`. With a self-signed certificate, the browser first warns that the site is not secure and you need to proceed manually; to avoid this, see section 4 |
-| Behind a reverse proxy | `https://meet.example.com` |
+| Behind a reverse proxy | `meet.example.com` or `https://meet.example.com` (without a port, clients try 9800 first and then 443) |
 
 ## 4. Certificates (TLS)
 
@@ -123,13 +123,14 @@ The lines are, in order: the address clients connect to, the TLS mode (self-sign
 
 ### 4.1 Reverse proxy
 
-Example configuration: [`deploy/Caddyfile`](https://github.com/karllee830/OpenHane/blob/main/deploy/Caddyfile). Key points:
+Example configurations: [`deploy/Caddyfile`](https://github.com/karllee830/OpenHane/blob/main/deploy/Caddyfile) (Caddy) and [`deploy/nginx.conf`](https://github.com/karllee830/OpenHane/blob/main/deploy/nginx.conf) (Nginx). Key points:
 
 - Set `HANE_TLS_MODE=off` and `HANE_TRUSTED_PROXIES=127.0.0.1/32` for OpenHane (needed to see clients' real IPs, so that bans and rate limits work correctly).
 - If the domain is proxied through a CDN (for example Cloudflare's orange cloud), it resolves to the CDN's address and UDP cannot reach the server. Set `HANE_PUBLIC_HOST=<the server's real IP, or a domain not behind the CDN>`.
 - The proxy only handles web pages and control connections (`/ws` and `/rtc` are both WebSockets; just forward all paths). **Media does not go through the proxy**: UDP 9800 and TCP 9801 must still be open to the internet.
+- The proxy must pass on the original `Host` header (the domain clients entered): the server uses it to pick the media address. Caddy does this by default; Nginx needs `proxy_set_header Host $host;`, otherwise the server falls back to the STUN-detected public IP and local addresses, and media may fail to connect.
 - With `HANE_TLS_MODE=off`, 9800/tcp serves plain HTTP. **Do not** expose it to the internet; allow access from the proxy only.
-- Clients connect to `https://meet.example.com` (port 443).
+- Clients connect to `https://meet.example.com` (port 443). Entering just `meet.example.com` also works: without a port, clients try 9800 first and then 443.
 
 ## 5. Networking
 

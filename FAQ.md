@@ -4,7 +4,7 @@
 
 **Can't connect to the server (stuck on "Connecting…" or told the server can't be reached)**
 
-- Check the address: the default port is 9800, so `203.0.113.10` and `203.0.113.10:9800` are the same; include the port if the server uses a different one; for servers behind a reverse proxy, use `https://<domain>`.
+- Check the address: when the address has neither a port nor `https://`, the client tries 9800 first and then 443, so `meet.example.com` reaches a server listening directly on 9800 as well as one behind a reverse proxy on 443; include the port if the server uses any other port.
 - Check that the server's firewall and the cloud server's **security group** allow 9800/tcp.
 - Run `openhane diag` on the server and look at the diagnostics.
 
