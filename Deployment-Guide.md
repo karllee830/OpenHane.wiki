@@ -60,7 +60,7 @@ The same applies to tunnels such as frp: keep the remote ports of the three forw
 
 ### 2.3 Data directory and runtime user
 
-All data (database, certificates, backups) lives in `/data` inside the container. The compose files mount it from `./data` on the host, and the `docker run` command above uses a named volume (`openhane-data`). Docker creates a missing host directory as root, so the image takes care of ownership itself:
+All data (database, certificates, backups, and the IPv6 location database if an admin downloads it) lives in `/data` inside the container. The compose files mount it from `./data` on the host, and the `docker run` command above uses a named volume (`openhane-data`). Docker creates a missing host directory as root, so the image takes care of ownership itself:
 
 - The container starts as root; the program first changes the owner of `/data` to the runtime user, then **drops to that user** to run the service (UID / GID 65532 by default). The service itself never runs as root. Bind mounts owned by root and shared folders on a NAS work as they are.
 - To have the data files owned by a particular user on your NAS (handy for backing up or browsing them on the host), set `PUID` / `PGID` to that user's IDs (find them with `id <username>` on the host), for example `PUID=1026` and `PGID=100`, which are common on Synology.

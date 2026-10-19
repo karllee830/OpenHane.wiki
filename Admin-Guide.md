@@ -69,7 +69,7 @@ Each device chooses the video codec for screen sharing automatically (AV1 or H.2
 
 ## 5. Moderation
 
-Click a member (on phones: long-press) to open the menu:
+Click or right-click a member (on phones: long-press) to open the menu. It starts with that member's volume, followed by the actions you are allowed to take:
 
 | Action | Effect |
 |---|---|
@@ -79,8 +79,19 @@ Click a member (on phones: long-press) to open the menu:
 | Remove from room | Sends them back to the main room |
 | Kick | Disconnects them (you can give a reason; they see who kicked them and why) |
 | Ban | Kicks them and blocks them from reconnecting; see the next section |
+| Make admin / Remove admin | Admins only. Same as "Set role" under "Users"; "Remove admin" makes them a member |
 
 The room menu also has "Mute everyone". All moderation actions take effect immediately and are recorded in the audit log.
+
+### Connection info
+
+Admins also see the member's connection info at the bottom of the menu (desktop app, web client and macOS app):
+
+- **IP**: the address the server sees. Behind a reverse proxy, this is the real client IP only if the proxy is listed in `HANE_TRUSTED_PROXIES`.
+- **Location**: country, province / state, city and ISP, looked up in the server's offline [ip2region](https://github.com/lionsoul2014/ip2region) database. Names are in Chinese for most addresses (some addresses outside China are in English); addresses missing from the database show no location.
+- **Latency**: the round-trip time of the member's control connection to the server, measured by the server every 10 seconds. It does not include the voice and video path.
+
+The IPv4 location database is built into the server. The IPv6 database (about 37 MB) is not: for IPv6 addresses the menu shows "IPv6 location needs a database download". Click it and confirm, and the server downloads `ip2region_v6.xdb` from GitHub into its data directory, checks it, and uses it from then on, including after restarts. With Docker, keep the data directory on a persistent volume, or the file has to be downloaded again after the container is recreated. If the server cannot reach GitHub, download the file from the ip2region repository yourself, put it in the data directory and restart the server. The download is recorded in the audit log.
 
 ## 6. Bans
 
