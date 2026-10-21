@@ -194,8 +194,8 @@ All variables are optional. Environment variables are only used for deployment s
 | `HANE_METRICS` | `false` | Enables `/metrics` |
 | `HANE_METRICS_TOKEN` | | Bearer token required to access `/metrics` |
 | `HANE_BACKUP_KEEP` | `7` | Number of daily automatic backups to keep; `0` disables automatic backups |
-| `HANE_CONN_PER_MINUTE` | `60` | New connections allowed per IP per minute; `0` means unlimited (raise it when many people share one outbound IP) |
-| `HANE_INITIAL_SERVER_NAME` | | Server name, written only on first start |
+| `HANE_CONN_PER_MINUTE` | `60` | New connections allowed per IP per minute (IPv6 addresses count per /64); `0` means unlimited (raise it when many people share one outbound IP) |
+| `HANE_SERVER_NAME` | `OpenHane` | Server name. A name set by an admin in the admin panel takes precedence; clearing it in the panel goes back to this value |
 | `PUID` / `PGID` | `65532` in the image | When started as root, hand the data directory to this user and drop privileges to it (see 2.3); `0` keeps running as root. Linux only |
 
 The server automatically respects the container's CPU limit and sets Go's memory limit to 80% of the cgroup memory limit, so no extra tuning is needed on small-memory VPSes.

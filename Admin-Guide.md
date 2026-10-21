@@ -42,7 +42,7 @@ The web client and the desktop app (Windows / Linux) have the full admin panel. 
 
 | Tab | Contents |
 |---|---|
-| General | Server name, welcome message, server password, maximum online users, mute on join, how many days to keep chat history |
+| General | Server name, welcome message, server password, maximum online users, mute on join, how many days to keep chat history, chat image size and storage limits |
 | Audio | Voice bitrate preset (Economy 16 / Standard 32 / HD 64 / Music 128 kbps), whether members may use music mode |
 | Video & sharing | Whether cameras are allowed, maximum camera resolution; whether screen sharing is allowed, minimum role to share, maximum share resolution / frame rate / bitrate, simultaneous shares per room, whether sharing audio is allowed; screen sharing transport (TCP first / UDP first) |
 | Rooms | Main room name, minimum role to create temporary rooms, maximum number of temporary rooms, how long an empty room stays open |
@@ -58,6 +58,34 @@ The identity security level, low-latency voice, the camera frame rate limit, the
 On servers with limited bandwidth, lower the screen sharing bitrate and frame rate limits, or reduce the number of simultaneous shares per room.
 
 Each device chooses the video codec for screen sharing automatically (AV1 or H.265 when a hardware encoder is available, otherwise H.264), so there is nothing to set. If shares from some devices show corruption or green screens and you suspect a faulty hardware encoder in a graphics driver, run `openhane settings set video.codec_policy '"compat"'` on the server to make everyone use H.264 only, and switch back to `'"auto"'` when you are done troubleshooting.
+
+### Server name
+
+The server name is shown in the clients' server list, on the web join page and at the top left of the meeting.
+
+- Set it with the `HANE_SERVER_NAME` environment variable or as an admin under "General"; **the name set in the admin panel takes precedence**. Clearing the name in the panel and saving goes back to the environment variable (or "OpenHane" if it is not set).
+- Up to 32 characters, with no line breaks, zero-width characters, direction overrides or other invisible characters, and no excessive stacking of accent marks. A name that breaks these rules is rejected when saved; an invalid `HANE_SERVER_NAME` stops the server from starting, with the reason in the log.
+- When a user has added a note for the server, the list and the meeting show the note, with the server name in small gray text next to it.
+
+### Server logo
+
+Put an image named `logo.png` in the data directory (`/data` in Docker; the compose files mount `./data`), and the clients show it in the server list, on the web join page and in the meeting sidebar, instead of the first letter of the server name. `logo.jpg` works too.
+
+- Requirements: PNG or JPEG, **square**, 256–1024 pixels per side, up to 1 MB; 512×512 or larger is recommended. It is shown with rounded corners, and a transparent background is kept. An image that does not meet the requirements is not shown, and the server log says why (for example, its actual size).
+- The server turns it into a hidden file `.logo` in the data directory (scaled down to 512 if larger, always converted to PNG). Clients get that file; your original is never modified and never sent to clients as is. You don't need to manage `.logo`: it is deleted along with the original and regenerated if it is changed.
+- Replacing or removing the image takes effect without a restart; clients pick it up the next time they refresh the server list (about every 30 seconds).
+- Like the server name and the online count, the logo is public: it can be seen without connecting.
+
+### Chat images
+
+Members can send images in the chat: click the image button to the left of the message box, drag an image into the chat, or paste it into the message box (on iPhone / iPad, pick from Photos). Click an image in a message to view it full size and save it.
+
+- Each image can be up to 10 MB by default; change this under "General" (`chat.image_max_mb`, up to 50). Set it to 0 to turn off images. Clients compress every image before sending it: the longer side is scaled down to 2048 pixels and most images end up under 1 MB.
+- During a meeting, images give way to voice and video: priority is voice, then cameras, then screen shares, then chat images. Images use only the bandwidth the meeting leaves free. Whenever a client sees signs of congestion (rising delay, packet loss, or video limited by bandwidth), it slows its image uploads and downloads down at once, and speeds them up again when things recover. There is no fixed bandwidth limit, so on an idle network images still go at full speed. A screen share likewise gives way when voice or a camera is struggling.
+- The server only accepts PNG and JPEG (clients convert other formats first) and re-encodes every image: anything longer than 4096 pixels is scaled down, photos are rotated upright, and metadata such as the location is removed. In end-to-end encrypted rooms the server cannot see images: the sender's app re-encodes them the same way, then encrypts them.
+- Images are stored under `chat-images/` in the data directory and expire with the chat history (`chat.retention_days`). When chat history is not stored, an image is deleted when its message drops out of memory (the latest 200 messages are kept) or the server restarts; images in a temporary room are deleted when the room closes.
+- All images together can take up to 2048 MB by default (`chat.image_storage_mb`). When storage is full, new images are rejected and the server log shows a warning.
+- Only people in the same room can see the images: uploading and viewing require the person's session credential, which stops working once they leave the server. How often each person can send images is also limited.
 
 ## 4. Rooms
 
@@ -85,11 +113,13 @@ The room menu also has "Mute everyone". All moderation actions take effect immed
 
 ### Connection info
 
-Admins also see the member's connection info at the bottom of the menu (desktop app, web client and macOS app):
+Admins also see the member's connection info at the bottom of the menu (desktop app, web client and macOS app), in three lines:
 
-- **IP**: the address the server sees. Behind a reverse proxy, this is the real client IP only if the proxy is listed in `HANE_TRUSTED_PROXIES`.
-- **Location**: country, province / state, city and ISP, looked up in the server's offline [ip2region](https://github.com/lionsoul2014/ip2region) database. Names are in Chinese for most addresses (some addresses outside China are in English); addresses missing from the database show no location.
-- **Latency**: the round-trip time of the member's control connection to the server, measured by the server every 10 seconds. It does not include the voice and video path.
+1. **Latency · IP**, for example `23 ms · 203.0.113.10`.
+   - Latency is the round-trip time of the member's control connection to the server, measured by the server every 10 seconds. It does not include the voice and video path. Values above 9999 ms show as `9999+ ms`.
+   - The IP is the address the server sees. Behind a reverse proxy, this is the real client IP only if the proxy is listed in `HANE_TRUSTED_PROXIES`. Click it to copy it; a long IPv6 address that does not fit scrolls back and forth.
+2. **Location**: the country flag, then country, province / state, city and ISP, looked up in the server's offline [ip2region](https://github.com/lionsoul2014/ip2region) database. Names are in Chinese for most addresses (some addresses outside China are in English); addresses missing from the database show no location. On Windows, which has no flag emoji, the desktop app and web client use a bundled flag font.
+3. **Client**: the client type and the version it reports, for example `macOS (0.2.0)` or `Windows (0.2.0-beta.1)`.
 
 The IPv4 location database is built into the server. The IPv6 database (about 37 MB) is not: for IPv6 addresses the menu shows "IPv6 location needs a database download". Click it and confirm, and the server downloads `ip2region_v6.xdb` from GitHub into its data directory, checks it, and uses it from then on, including after restarts. With Docker, keep the data directory on a persistent volume, or the file has to be downloaded again after the container is recreated. If the server cannot reach GitHub, download the file from the ip2region repository yourself, put it in the data directory and restart the server. The download is recorded in the audit log.
 
@@ -116,7 +146,7 @@ The end-to-end encryption policy in the "Security" tab:
 | Optional (default) | Enabled per room in the room settings |
 | Required | All rooms (including the main room) are encrypted; clients that do not support end-to-end encryption cannot enter, and those already online are disconnected |
 
-When enabled, voice, video and screen shares in the room can only be decrypted by the people in the room; the server (including admins) cannot see them. Everyone can click the encryption badge to compare the **safety code**: if everyone sees the same code, nobody has been secretly added. Chat, who is in which room and who is speaking are not covered by the encryption.
+When enabled, voice, video and screen shares in the room can only be decrypted by the people in the room; the server (including admins) cannot see them. Everyone can click the encryption badge to compare the **safety code**: if everyone sees the same code, nobody has been secretly added. Chat messages and images in the room are encrypted too; the server only stores them encrypted. Who is in which room and who is speaking are not covered by the encryption. Members who join later, or reopen the app, may not see earlier messages.
 
 ## 9. Command line on the server
 
@@ -175,6 +205,8 @@ Settings in the server admin panel are stored in the server's database; you can 
 | `rooms.main_name` | `"主会议"` | Main room name |
 | `chat.retention_days` | `7` | Days to keep chat history; 0 means chat is not stored (only the latest 200 messages are kept in memory) |
 | `chat.max_length` | `2000` | Maximum length of a message |
+| `chat.image_max_mb` | `10` | Size limit for each chat image (MB, up to 50); 0 means images can't be sent |
+| `chat.image_storage_mb` | `2048` | Total space for chat images (MB); new images are rejected when it is full |
 | `audit.retention_days` | `90` | Days to keep the audit log |
 | `privacy.store_ip` | `true` | When off, IPs are not stored (rate limits and ban checks happen in memory only) |
 

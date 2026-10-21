@@ -91,11 +91,11 @@ You haven't received that person's key yet, so their audio and video can't be de
 
 **What is the safety code? What if mine differs from someone else's?**
 
-The safety code is computed from the identities of everyone in the room. If everyone sees the same code, everyone sees the same member list and nobody has been secretly added. If the codes differ, someone sees different members than you do: first check whether someone just joined or left (the code changes with membership) and compare again; if they still differ, do not discuss sensitive matters in that room, and contact the admin.
+The safety code is 8 emoji, each with its name below (for example 🐶 Dog, 🚀 Rocket), computed from the identities of everyone in the room. Read them out to each other in the meeting, or compare them side by side. If everyone sees the same code, everyone sees the same member list and nobody has been secretly added. If the codes differ, someone sees different members than you do: first check whether someone just joined or left (the code changes with membership) and compare again; if they still differ, do not discuss sensitive matters in that room, and contact the admin.
 
 **What does end-to-end encryption protect?**
 
-Voice, video and screen shares. Chat messages, who is in which room and who is speaking are not encrypted end to end (the server needs this information to work).
+Voice, video, screen shares, and chat messages and images. Who is in which room and who is speaking are not encrypted end to end (the server needs this information to work). Someone who joins the room later, or reopens the app, may not see earlier messages: they don't have the keys for them.
 
 ## Identity and permissions
 
@@ -112,6 +112,10 @@ The message shows who did it and why. If the ban has an expiry, you can reconnec
 **What does the server store?**
 
 - Your nickname, user ID and last-seen time; your IP address (admins can turn off storing IPs in the settings).
-- Chat messages (kept for 7 days by default; admins can change this or turn off storage).
+- Chat messages and images (kept for 7 days by default; admins can change this or turn off storage). Images are re-encoded on the server, so metadata such as the location is not stored. In end-to-end encrypted rooms the server only stores encrypted messages and images it cannot read; the sender's app removes image metadata before encrypting.
 - An audit log of admin actions (kept for 90 days by default).
 - **No audio or video is recorded.** Without end-to-end encryption, audio and video pass through the server but are never stored.
+
+**What can people see without connecting?**
+
+The server name, whether it needs a password, how many people are online, and the server logo (`/api/v1/info`, `/api/v1/logo`). Clients use this to show the online count and signal strength in the server list. Nicknames and room names are only visible after connecting.
